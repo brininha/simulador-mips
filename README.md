@@ -1,4 +1,4 @@
-# EP2 OAC — Simulador de Processador MIPS com Cache
+# EP2 OAC — Simulador de processador MIPS com cache
 
 Simulador de processador MIPS com cache de mapeamento direto e two-way (LRU), escrito inteiramente em Assembly para o simulador MARS.
 
@@ -51,7 +51,7 @@ O código está dividido em vários arquivos `.asm`, um por frente. O MARS conse
    testes/t01_exemplo.txt
    ```
 
-> ⚠️ **Onde fica o arquivo de entrada?** O MARS procura o arquivo a partir da pasta de onde **ele** foi aberto, e não da pasta do `.asm`. Se aparecer "arquivo não encontrado", digite o caminho completo (ex.: `C:\Users\voce\ep2-oac-simulador-mips\testes\t01_exemplo.txt`) ou abra o MARS de dentro da pasta do repositório: `java -jar caminho/para/Mars4_5.jar`.
+> ⚠️ **Onde fica o arquivo de entrada?** O MARS procura o arquivo a partir da pasta de onde **ele** foi aberto, e não da pasta do `.asm`. Se aparecer "arquivo não encontrado", digite o caminho completo (ex.: `C:\Users\voce\simulador-mips\testes\t01_exemplo.txt`) ou abra o MARS de dentro da pasta do repositório: `java -jar caminho/para/Mars4_5.jar`.
 
 ### Regras para o código funcionar com vários arquivos
 
