@@ -20,10 +20,11 @@ simulador-mips/
 │   ├── entrada.asm              # leitura e validação do arquivo de instruções
 │   ├── processador.asm          # ciclo de busca, decodificação e execução
 │   ├── cache.asm                # cache de mapeamento direto e two-way
-│   ├── resultados.asm           # estatísticas, relatório e comparação
-│   └── rotinas_provisorias.asm  # versões simplificadas da cache e do relatório (temporário)
+│   ├── resultados.asm           # registro de acessos, estatísticas e relatório
+│   └── rotinas_provisorias.asm  # versão simplificada da cache (temporário)
 ├── testes/
 │   ├── t01_exemplo.txt … t19_grande.txt   # arquivos de entrada
+│   ├── teste_registrar_acesso.asm  # teste isolado do registro de acessos
 │   └── gerar_testes.py          # script de apoio que gera t01–t16
 ├── docs/
 │   ├── instalacao.md            # instalar e configurar o MARS (Ubuntu e Windows)
@@ -68,7 +69,7 @@ java -jar ~/mars/Mars4_5.jar nc sm src/*.asm
 - Rotinas usadas por outros arquivos precisam de `.globl` (ex.: `.globl ler_palavra`).
 - Rótulos internos começam com um prefixo da rotina (`carga_`, `exec_`, `reini_`…) para não repetir entre arquivos.
 - Só o `dados.asm` declara as estruturas da máquina simulada.
-- Quando `cache.asm` e `resultados.asm` estiverem completos, apague `rotinas_provisorias.asm`, senão o MARS acusa rótulos duplicados.
+- Quando `cache.asm` estiver completo, apague `rotinas_provisorias.asm`, senão o MARS acusa rótulos duplicados.
 
 ## Formato do arquivo de entrada
 

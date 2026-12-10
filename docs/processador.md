@@ -60,7 +60,7 @@ As somas usam `addu`, para que o overflow "dê a volta" sem gerar exceção no M
 
 ## Rotinas provisórias
 
-Enquanto `cache.asm` e `resultados.asm` não estão prontos, `src/rotinas_provisorias.asm` fornece `ler_palavra`/`escrever_palavra` que acessam a memória direto (sem cache) e versões vazias das rotinas de relatório. Isso permite testar o processador de ponta a ponta. O arquivo deve ser apagado quando as rotinas verdadeiras forem adicionadas.
+Enquanto `cache.asm` não está pronto, `src/rotinas_provisorias.asm` fornece `ler_palavra`/`escrever_palavra` que acessam a memória direto (sem cache) e um `cache_reinicializar` vazio. Isso permite testar o processador de ponta a ponta. O arquivo deve ser apagado quando as rotinas verdadeiras forem adicionadas a `cache.asm` (veja [arquitetura.md](arquitetura.md#rotinas-provisórias)).
 
 ## Critério de pronto
 

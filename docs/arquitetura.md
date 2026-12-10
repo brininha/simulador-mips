@@ -45,8 +45,9 @@ Fluxo do `main` (`src/main.asm`):
 | `modo_cache` | word | 0 = direta, 1 = two-way |
 | `c_valid`, `c_tag`, `c_dado0`, `c_dado1` | 32 bytes cada | 8 vagas da cache |
 | `c_lru` | 16 bytes | bit LRU de cada conjunto |
-| `stats` | 48 bytes | [FETCH, LW, SW] × [acessos, hits, misses, substituições] |
+| `stats` | 48 bytes | [FETCH, LW, SW] × [acessos, hits, misses, substituições]; contador em `stats + tipo×16 + campo×4` |
 | `seq_acesso` | word | número sequencial do acesso, para o histórico |
+| `dec_bloco`, `dec_tag`, `dec_idx`, `dec_off` | word cada | campos do último endereço decomposto (ver abaixo) |
 | `buffer_arquivo` | 8192 bytes | conteúdo bruto do arquivo lido |
 | `arquivo` | string | nome padrão do arquivo (`programa.txt`) |
 
@@ -60,15 +61,40 @@ Fluxo do `main` (`src/main.asm`):
 | `mostrar_estado` | processador.asm | — | imprime R0, registradores e dados não nulos |
 | `ler_palavra` | cache.asm | `$a0` endereço, `$a1` tipo (0 FETCH / 1 LW) | `$v0` valor, `$v1` erro |
 | `escrever_palavra` | cache.asm | `$a0` endereço, `$a1` valor | `$v1` erro |
-| `decompor_endereco` | cache.asm | `$a0` endereço | bloco, etiqueta, vaga/conjunto, offset |
+| `decompor_endereco` | cache.asm | `$a0` endereço | grava `dec_bloco`, `dec_tag`, `dec_idx`, `dec_off` conforme `modo_cache` |
 | `cache_reinicializar` | cache.asm | — | esvazia a cache |
-| `registrar_acesso` | resultados.asm | tipo, hit, substituiu | atualiza contadores e imprime a linha do histórico |
-| `stats_reinicializar` | resultados.asm | — | zera os contadores |
+| `registrar_acesso` | resultados.asm | `$a0` tipo (0 FETCH / 1 LW / 2 SW), `$a1` endereço, `$a2` hit (1/0), `$a3` substituiu (1/0) | atualiza `seq_acesso` e `stats` e imprime a linha do histórico |
+| `stats_reinicializar` | resultados.asm | — | zera `stats` e `seq_acesso` |
 | `imprimir_relatorio` | resultados.asm | — | relatório da rodada atual |
 | `salvar_stats_direta` | resultados.asm | — | guarda os totais da rodada direta |
 | `imprimir_comparativo` | resultados.asm | — | tabela direta × two-way |
 
 **Convenções:** argumentos em `$a0–$a3`, resultados em `$v0–$v1`, erro em `$v1` (0 = ok). `$t*` são temporários; `$s*` e `$ra` são salvos na pilha por quem os usa. Toda busca de instrução e todo LW/SW passam por `ler_palavra`/`escrever_palavra`; o processador nunca lê `memoria` direto durante a execução.
+
+## Registro de acessos
+
+A cada acesso, `ler_palavra` e `escrever_palavra` chamam `decompor_endereco` e depois `registrar_acesso`, já sabendo se foi HIT e se um bloco válido foi substituído. `ler_palavra` repassa o tipo recebido (0 ou 1); `escrever_palavra` usa o tipo 2 (SW).
+
+Campos que `decompor_endereco` grava em `dados.asm`:
+
+| Variável | Direta | Two-way |
+|---|---|---|
+| `dec_bloco` | endereço ÷ 8 | endereço ÷ 8 |
+| `dec_tag` | bloco ÷ 8 | bloco ÷ 4 |
+| `dec_idx` | vaga = bloco mod 8 | conjunto = bloco mod 4 |
+| `dec_off` | endereço mod 8 (0 ou 4) | endereço mod 8 (0 ou 4) |
+
+`registrar_acesso` imprime uma linha por acesso, na ordem em que acontecem:
+
+```
+#3  SW     end=512  bloco=64  tag=8  idx=0  off=0  MISS  substitui
+```
+
+A rotina altera apenas `$t0–$t3`, `$a0` e `$v0`; `$a1–$a3` e os `$s*` são preservados. Organização de `stats`: campo 0 acessos, 1 hits, 2 misses, 3 substituições, numa linha de 16 bytes por tipo.
+
+## Rotinas provisórias
+
+`src/rotinas_provisorias.asm` contém versões simplificadas de `ler_palavra`, `escrever_palavra` (acesso direto à memória, sem cache e sem registro) e `cache_reinicializar`, para o programa rodar antes de `cache.asm` ficar pronto. Ao adicionar as rotinas verdadeiras em `cache.asm`, **apague `rotinas_provisorias.asm`**; nenhum outro arquivo precisa mudar. Em `resultados.asm`, `imprimir_relatorio`, `salvar_stats_direta` e `imprimir_comparativo` ainda só retornam.
 
 ## Premissas (o enunciado não define)
 

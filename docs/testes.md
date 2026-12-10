@@ -54,6 +54,16 @@ Arquivo inexistente gera erro 1; Enter vazio tenta abrir `programa.txt`.
 
 Uma instrução com opcode inexistente (ex.: `0xFC000000`) ou ADD com funct errado gera `Aviso: instrucao desconhecida no PC = X` e a execução continua.
 
+## Registro de acessos
+
+`testes/teste_registrar_acesso.asm` testa `registrar_acesso` e `stats_reinicializar` sem depender da cache: alimenta a rotina com os 9 acessos do exemplo do enunciado e os resultados esperados nos dois modos. Tem `main` próprio, por isso fica fora de `src/`:
+
+```bash
+java -jar Mars4_5.jar nc testes/teste_registrar_acesso.asm src/dados.asm src/resultados.asm
+```
+
+Esperado: 9 linhas de histórico por modo, com os contadores `FETCH 5 2 3 0 | LW 2 0 2 2 | SW 2 0 2 2` na direta (2 hits, 7 misses, 4 substituições) e `FETCH 5 2 3 0 | LW 2 2 0 0 | SW 2 0 2 1` na two-way (4 hits, 5 misses, 1 substituição).
+
 ## Comportamento esperado da cache (só acessos de dados)
 
 Bloco = endereço ÷ 8. Vaga na direta = bloco mod 8; conjunto na two-way = bloco mod 4. Os blocos de instrução também ocupam a cache (conjunto 0 para PC baixo), o que pode alterar HIT/MISS na prática.
