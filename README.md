@@ -4,6 +4,10 @@ Simulador de processador MIPS com cache de mapeamento direto e two-way (LRU), es
 
 O programa lê um arquivo de texto com instruções em binário, carrega-as numa memória simulada e as executa duas vezes: primeiro com cache de mapeamento direto, depois com cache two-way. Ao final, mostra o estado dos registradores e da memória e compara o desempenho das duas caches.
 
+![Animação: o arquivo é lido, as instruções são executadas e os acessos passam pela cache direta e pela two-way, que acerta o dobro](docs/img/como-funciona.gif)
+
+*A animação segue o exemplo do enunciado (`testes/t01_exemplo.txt`) do começo ao fim. Para gerar de novo: `python3 docs/gerar_animacao.py`.*
+
 > 🚧 Em desenvolvimento.
 
 ## Integrantes
@@ -32,7 +36,8 @@ simulador-mips/
 │   ├── leitura-do-arquivo.md    # entrada.asm em detalhe
 │   ├── processador.md           # processador.asm e main.asm em detalhe
 │   ├── testes.md                # o que cada teste verifica e o resultado esperado
-│   └── img/                     # prints usados na documentação
+│   ├── gerar_animacao.py        # gera a animação do README
+│   └── img/                     # prints e animação usados na documentação
 └── README.md
 ```
 
