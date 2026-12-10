@@ -26,42 +26,38 @@ simulador-mips/
 │   ├── t01_exemplo.txt … t19_grande.txt   # arquivos de entrada
 │   └── gerar_testes.py          # script de apoio que gera t01–t16
 ├── docs/
+│   ├── instalacao.md            # instalar e configurar o MARS (Ubuntu e Windows)
 │   ├── arquitetura.md           # visão geral, mapa de memória, contratos e premissas
 │   ├── leitura-do-arquivo.md    # entrada.asm em detalhe
 │   ├── processador.md           # processador.asm e main.asm em detalhe
-│   └── testes.md                # o que cada teste verifica e o resultado esperado
+│   ├── testes.md                # o que cada teste verifica e o resultado esperado
+│   └── img/                     # prints usados na documentação
 └── README.md
 ```
 
-## Requisitos
+## Instalação e execução
 
-- Java 8 ou superior
-- [MARS 4.5](https://github.com/dpetersanderson/MARS/releases) (arquivo `Mars4_5.jar`, não versionado no repositório)
+Requisitos: Java 8 ou superior e o [MARS 4.5](https://github.com/dpetersanderson/MARS/releases/download/v.4.5.1/Mars4_5.jar) (`Mars4_5.jar`, não versionado no repositório).
 
-## Como clonar
+**O passo a passo completo, com os comandos para Ubuntu e Windows e prints da configuração, está em [docs/instalacao.md](docs/instalacao.md).**
+
+Resumo no Ubuntu:
 
 ```bash
+sudo apt install -y default-jre
+mkdir -p ~/mars
+wget -O ~/mars/Mars4_5.jar https://github.com/dpetersanderson/MARS/releases/download/v.4.5.1/Mars4_5.jar
 git clone https://github.com/brininha/simulador-mips.git
 cd simulador-mips
+java -jar ~/mars/Mars4_5.jar
 ```
 
-## Como abrir e rodar no MARS
+No MARS, uma única vez: em **Settings**, marque **Assemble all files in directory** e **Initialize Program Counter to global 'main' if defined**. Depois abra `src/main.asm`, clique em **Assemble** (`F3`) e **Run** (`F5`), e digite o arquivo de entrada no painel Run I/O, por exemplo `testes/t01_exemplo.txt`.
 
-O código está dividido em vários arquivos `.asm` dentro de `src/`. O MARS consegue montar todos juntos, mas é preciso ativar duas opções **uma única vez**:
-
-1. Abra o MARS **a partir da raiz do repositório** (`java -jar caminho/para/Mars4_5.jar`), para que os caminhos `testes/...` funcionem.
-2. No menu **Settings**, marque:
-   - ✅ **Assemble all files in directory**: monta todos os `.asm` da pasta juntos.
-   - ✅ **Initialize Program Counter to global 'main' if defined**: a execução começa pelo `main`, não importa qual arquivo esteja aberto.
-3. Em **File → Open**, abra `src/main.asm`.
-4. Clique em **Assemble** (ícone de chave inglesa ou `F3`).
-5. Clique em **Run** (ícone de play ou `F5`).
-6. Quando o programa pedir, digite o nome do arquivo de entrada, por exemplo `testes/t01_exemplo.txt`. Enter vazio usa `programa.txt`.
-
-Também dá para rodar pelo terminal, sem abrir a interface:
+Pelo terminal, sem a interface:
 
 ```bash
-java -jar Mars4_5.jar nc sm src/*.asm
+java -jar ~/mars/Mars4_5.jar nc sm src/*.asm
 ```
 
 > ⚠️ **Arquivo não encontrado?** O MARS procura o arquivo a partir da pasta de onde **ele** foi aberto, e não da pasta do `.asm`. Abra o MARS da raiz do repositório ou digite o caminho completo do arquivo.
@@ -90,6 +86,7 @@ Instruções aceitas: `ADD`, `ADDI`, `LW` e `SW`. Linhas em branco, quebras CRLF
 
 ## Documentação
 
+- [Instalação e configuração do MARS](docs/instalacao.md)
 - [Arquitetura e premissas](docs/arquitetura.md)
 - [Leitura do arquivo](docs/leitura-do-arquivo.md)
 - [Processador e programa principal](docs/processador.md)
