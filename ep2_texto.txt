@@ -1,0 +1,551 @@
+EP  Simulador de Processador MIPS e Cache
+Implementação integral em Assembly MIPS utilizando o simulador MARS
+Organização e Arquitetura de Computadores
+Especicação do Exercício-Programa
+2026
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 1 / 35
+
+=== PAGINA ===
+
+1. Objetivo do EP
+Objetivo geral
+Desenvolver, exclusivamente em Assembly MIPS no simulador MARS, um interpretador de um pequeno
+conjunto de instruções MIPS. O programa deverá ler um arquivo de texto com instruções codicadas
+em binário, carregá-las em uma memória simulada e executar cada instrução por meio de um ciclo
+FetchDecodeExecute, simulando uma cache unicada.
+Ao nal, o programa deverá comparar:
+cache com mapeamento direto ( direct mapped );
+cache associativa por conjunto de duas vias ( two-way set associative ).
+Restrição fundamental
+Toda a lógica do simulador deverá ser implementada em Assembly MIPS. Não é permitido implementar
+o simulador em C, C++, Python ou outra linguagem.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 2 / 35
+
+=== PAGINA ===
+
+2. O que o aluno está construindo?
+O MARS executa o programa simulador. O programa simulador, por sua vez, interpreta instruções de
+uma máquina MIPS hipotética.
+Arquivo texto: instruções de 32 bits em ASCII (0 e 1)
+Programa em Assembly MARS lê e converte o arquivo
+Memória principal simulada: instruções e dados
+Interpretador: PC → IR → decodicação
+Cache simulada: mapeamento direto ou two-way
+Execução das instruções e relatório de desempenho
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 3 / 35
+
+=== PAGINA ===
+
+3. Especicação da máquina simulada
+Atenção
+As instruções do arquivo NÃO serão executadas diretamente pelo MARS. Elas serão interpretadas pelo programa
+escrito pelo aluno. A memória e a cache do EP são estruturas simuladas em áreas de dados do MARS.
+Componente Especicação
+Palavra da máquina simulada 32 bits
+Memória principal simulada 1024 bytes
+Endereçamento por byte
+Tamanho de instrução 32 bits (4 bytes)
+PC inicial 0
+Registradores gerais simulados R0R31 (32 bits)
+IR 32 bits
+Tamanho máximo do programa 64 instruções
+Conjunto de instruções ADD, ADDI, L W e SW
+O programa ocupa os endereços de 0 a, no máximo, 252. Para este EP, os acessos de dados deverão
+utilizar endereços a partir de 256, evitando sobrescrever o código carregado.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 4 / 35
+
+=== PAGINA ===
+
+4. Registradores da máquina simulada
+O simulador deverá manter, em memória, os seguintes componentes:
+PC: endereço da próxima instrução a buscar;
+IR: palavra de 32 bits da instrução atualmente buscada;
+R[0..31]: vetor com os 32 registradores de uso geral;
+Memória: vetor de 1024 bytes;
+MAR/MDR: podem ser variáveis temporárias para endereço e dado de memória.
+R0
+O registrador simulado R0 sempre contém zero. Qualquer tentativa de escrita em R0 deverá ser
+ignorada.
+Os registradores t0 t9, s0 s7 etc. do MARS são usados para implementar o simulador e não
+correspondem automaticamente a R0R31 da máquina simulada.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 5 / 35
+
+=== PAGINA ===
+
+
+
+=== PAGINA ===
+
+5. Arquivo de entrada
+Será fornecido um arquivo texto, por exemplo programa.txt . Cada linha deverá conter exatamente 32
+caracteres, todos iguais a 0 ou 1 .
+Exemplo de arquivo
+00100000000010000000000000101010
+10101100000010000000001000000000
+10101100000010000000001001000000
+10001100000010010000001000000000
+10001100000010100000001001000000
+Regras:
+aceitar quebra de linha LF e CRLF;
+ignorar linhas vazias, se houver;
+rejeitar caracteres diferentes de 0 e 1;
+rejeitar linhas com quantidade diferente de 32 bits;
+aceitar arquivo terminado ou não por quebra de linha;
+limitar o programa a 64 instruções.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 7 / 35
+
+=== PAGINA ===
+
+6. Leitura do arquivo no MARS
+A leitura deverá utilizar os serviços de sistema de arquivos do MARS:
+Syscall Função
+13 abrir arquivo
+14 ler bytes do arquivo
+16 fechar arquivo
+O aluno deverá:
+1 abrir o arquivo em modo de leitura;
+2 ler seu conteúdo para um buer;
+3 percorrer os caracteres;
+4 identicar cada linha e validar seus 32 bits;
+5 converter cada linha para uma palavra de 32 bits;
+6 armazenar as instruções em um vetor temporário;
+7 copiar as instruções para a memória simulada, nos endereços 0, 4, 8, . . .
+Ambiente
+O nome/caminho do arquivo deverá ser congurável no código ou solicitado ao usuário. O arquivo deverá estar
+acessível ao MARS.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 8 / 35
+
+=== PAGINA ===
+
+7. Conversão de ASCII binário para palavra
+Cada caractere lido é ASCII: '0' (48) ou '1' (49). A conversão pode ser feita acumulando os bits:
+valor ← (valor ≪ 1 ) | bit
+# $t0 = valor acumulado; $t1 = caractere ASCII
+# $t2 = bit convertido (0 ou 1)
+sll $t0, $t0, 1
+addi $t2, $t1, -48
+or $t0, $t0, $t2
+Repetir 32 vezes para cada linha. Ao nal, t0 contém o padrão de bits da instrução. O padrão deve ser
+preservado como palavra de 32 bits, mesmo que seu bit mais signicativo seja 1.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 9 / 35
+
+=== PAGINA ===
+
+8. Codicação das instruções
+O subconjunto implementado terá quatro instruções:
+Instrução Formato Operação
+ADD R R[rd] ← R[rs] +R[rt]
+ADDI I R[rt] ← R[rs] + signext(imm)
+L W I R[rt] ← Mem32 [R[rs] + signext(imm)]
+SW I Mem32 [R[rs] + signext(imm)] ← R[rt]
+Não serão implementados desvios, saltos, interrupções ou operações de ponto utuante. Os resultados
+aritméticos serão considerados palavras de 32 bits; para evitar exceções de overow do MIPS
+hospedeiro, o aluno poderá utilizar operações sem trap, como addu .
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 10 / 35
+
+=== PAGINA ===
+
+9. Formatos das instruções
+Formato R  ADD
+opcode| {z }
+6
+rs|{z}
+5
+rt|{z}
+5
+rd|{z}
+5
+shamt| {z }
+5
+funct| {z }
+6
+Formato I  ADDI, L W e SW
+opcode| {z }
+6
+rs|{z}
+5
+rt|{z}
+5
+imediato| {z }
+16
+Instrução Opcode Funct
+ADD 000000 100000
+ADDI 001000 
+L W 100011 
+SW 101011 
+O imediato deve ser estendido com sinal de 16 para 32 bits.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 11 / 35
+
+=== PAGINA ===
+
+10. Ciclo FetchDecodeExecute
+1 Fetch: usar o PC para acessar a memória simulada através da cache; colocar a palavra obtida no
+IR.
+2 PC: atualizar PC ← PC + 4.
+3 Decode: extrair opcode, rs, rt, rd, funct e/ou imediato do IR.
+4 Execute: executar a operação aritmética ou o acesso de dados.
+5 Repetir: buscar a próxima instrução até executar todas as instruções carregadas.
+Regra essencial
+A busca da instrução é um acesso à memória e deve passar pela cache. Não se pode ler a instrução
+diretamente do vetor de memória ignorando a cache.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 12 / 35
+
+=== PAGINA ===
+
+11. Memória simulada e convenção de bytes
+A memória simulada possui 1024 bytes e é compartilhada por instruções e dados (cache unicada).
+Instrução 0: endereço 0; instrução 1: endereço 4; e assim por diante.
+Uma palavra ocupa quatro bytes e deve estar alinhada em endereço múltiplo de 4.
+Os acessos L W e SW também transferem uma palavra de 32 bits.
+Para simplicar a implementação, o simulador poderá armazenar/recuperar palavras com lw / sw na
+memória simulada do MARS, desde que todos os endereços sejam alinhados.
+Região de dados
+O programa terá no máximo 64 instruções (256 bytes). Os endereços usados como dados deverão estar
+entre 256 e 1020, sempre múltiplos de 4.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 13 / 35
+
+=== PAGINA ===
+
+12. Organização da cache
+A cache será unicada: instruções e dados compartilham as mesmas linhas.
+Parâmetro Valor
+Memória principal 1024 bytes
+Capacidade da cache 64 bytes
+Tamanho do bloco 8 bytes
+Palavras por bloco 2
+Palavra 4 bytes
+Endereçamento por byte
+Cada acesso do processador à memória é uma leitura ou escrita de palavra de 4 bytes. A cache transfere
+blocos completos de 8 bytes entre a memória simulada e a cache.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 14 / 35
+
+=== PAGINA ===
+
+13. Cache com mapeamento direto
+Nlinhas = 64 8 = 8 linhas
+Cada bloco da memória pode ocupar uma única linha:
+linha = numero_ do_ bloco mod 8
+Como a memória possui 1024 bytes, os endereços têm 10 bits:
+TAG (4 ) INDEX (3 ) OFFSET (3 )
+OFFSET: byte dentro do bloco (0 a 7);
+INDEX: linha da cache (0 a 7);
+TAG: identica o bloco armazenado.
+Para acessos de palavra alinhados, o deslocamento será 0 ou 4.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 15 / 35
+
+=== PAGINA ===
+
+14. Cache two-way
+A capacidade permanece 64 bytes:
+8 blocos na cache ; Nconjuntos = 8 2 = 4 .
+O bloco é mapeado em:
+conjunto = numero_ do_ bloco mod 4
+Divisão do endereço de 10 bits:
+TAG (5 ) SET (2 ) OFFSET (3 )
+Cada conjunto contém duas vias. Se as duas estiverem válidas e ocorrer MISS, substituir a via menos
+recentemente utilizada (LRU).
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 16 / 35
+
+=== PAGINA ===
+
+15. Conteúdo de cada linha
+Cada linha deverá armazenar:
+bit de validade ( valid );
+TAG;
+dois dados de 32 bits (oito bytes do bloco).
+Na cache two-way, manter também informação para identicar a via LRU de cada conjunto. Como são
+duas vias, basta um bit por conjunto indicando a próxima via a substituir quando ambas estiverem
+válidas.
+Inicialização
+Todas as linhas começam inválidas. Os contadores de HIT, MISS e substituição começam em zero.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 17 / 35
+
+=== PAGINA ===
+
+16. Operação de leitura: Fetch e L W
+Para cada leitura de palavra:
+1 calcular número do bloco, índice/conjunto, TAG e deslocamento;
+2 procurar uma linha válida com TAG correspondente;
+3 se encontrar, registrar HIT e selecionar a palavra 0 ou 1 do bloco;
+4 se não encontrar, registrar MISS;
+5 trazer os dois words (8 bytes) do bloco da memória simulada;
+6 atualizar a TAG, validade e estado LRU;
+7 entregar a palavra solicitada ao interpretador.
+O Fetch e o L W usam o mesmo mecanismo de leitura da cache; a estatística deverá diferenciá-los.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 18 / 35
+
+=== PAGINA ===
+
+17. Operação de escrita: SW
+Políticas obrigatórias:
+Write-through: atualizar a palavra na cache e também na memória principal;
+Write-allocate: em caso de MISS, carregar primeiro o bloco para a cache e depois efetuar a
+escrita.
+Procedimento:
+1 procurar o bloco na cache;
+2 em HIT, atualizar a palavra correspondente;
+3 em MISS, carregar o bloco, escolher a linha/via e atualizar a palavra;
+4 escrever o mesmo valor na memória principal;
+5 atualizar as informações de LRU e as estatísticas.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 19 / 35
+
+=== PAGINA ===
+
+18. Contabilização e rastreamento
+Para cada acesso, registrar:
+número sequencial;
+tipo: FETCH, L W ou SW;
+PC (para FETCH) ou endereço efetivo (para L W/SW);
+número do bloco, TAG, INDEX/SET e OFFSET;
+HIT ou MISS;
+ocorrência de substituição de linha válida.
+Estatísticas nais:
+Taxa de HIT= HITs Acessos × 100
+Taxa de MISS= MISSes Acessos × 100
+Apresentar estatísticas globais e separadas por FETCH, L W e SW.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 20 / 35
+
+=== PAGINA ===
+
+19. Duas execuções independentes
+O mesmo arquivo deverá ser executado duas vezes:
+1 primeira execução: cache de mapeamento direto;
+2 segunda execução: cache two-way.
+Antes de cada execução:
+zerar os 32 registradores simulados;
+denir PC = 0 e IR = 0;
+reinicializar os dados da memória simulada;
+copiar novamente o programa para a memória;
+invalidar todas as linhas da cache;
+zerar estatísticas e informações de LRU.
+Assim, os resultados das duas organizações serão comparáveis.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 21 / 35
+
+=== PAGINA ===
+
+20. Estruturas sugeridas em Assembly
+Não é necessário utilizar estruturas de alto nível. Vetores em .data são sucientes.
+.data
+arquivo: .asciiz "programa.txt"
+.align 2
+buffer_arquivo: .space 8192
+programa: .space 256 # 64 instrucoes
+memoria: .space 1024 # memoria simulada
+registradores: .space 128 # 32 words
+PC_simulado: .word 0
+IR_simulado: .word 0
+# Exemplo: arrays para 8 slots de cache
+valid: .space 32
+tags: .space 32
+dados0: .space 32
+dados1: .space 32
+lru: .space 16
+Os arrays de cache poderão ser reutilizados entre as duas execuções, desde que sejam completamente
+reinicializados.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 22 / 35
+
+=== PAGINA ===
+
+21. Rotinas que o aluno deverá desenvolver
+Sugestão de decomposição do programa:
+abrir_arquivo : abre o arquivo de entrada;
+ler_arquivo : lê bytes e identica linhas;
+converter_binario : converte 32 caracteres em uma palavra;
+carregar_memoria : copia o programa para a memória simulada;
+buscar_cache : implementa a busca de um bloco;
+ler_palavra : leitura de palavra via cache;
+escrever_palavra : escrita via cache;
+decodificar : extrai campos da instrução;
+executar : executa ADD, ADDI, L W ou SW;
+imprimir_relatorio : apresenta estatísticas.
+As rotinas devem respeitar a convenção de uso de registradores e pilha adotada pelo grupo.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 23 / 35
+
+=== PAGINA ===
+
+22. Critérios de avaliação sugeridos
+Critério Peso
+Leitura, validação e conversão do arquivo 15%
+Memória simulada, PC e IR 10%
+Decodicação e execução das quatro instruções 20%
+Cache com mapeamento direto 15%
+Cache two-way com LRU 20%
+Estatísticas e rastreamento 10%
+Organização, comentários e demonstração no MARS 10%
+Total 100%
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 24 / 35
+
+=== PAGINA ===
+
+23. Testes obrigatórios
+Será fornecido um arquivo para vericar:
+linhas com menos ou mais de 32 bits;
+caracteres inválidos e arquivos vazios;
+imediato positivo e negativo;
+escrita em R0;
+acessos repetidos ao mesmo bloco;
+conitos entre blocos com mesmo índice;
+substituição LRU no two-way;
+endereços desalinhados e fora da memória;
+coerência entre cache e memória após SW.
+O simulador deverá detectar erros de entrada e de endereço, sem encerrar de maneira inesperada.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 25 / 35
+
+=== PAGINA ===
+
+24. Exemplo: programa de teste
+Considere o programa:
+1 ADDI R8, R0, 42
+2 SW R8, 512(R0)
+3 SW R8, 576(R0)
+4 L W R9, 512(R0)
+5 L W R10, 576(R0)
+Objetivo:
+colocar 42 em R8;
+armazenar 42 nos endereços 512 e 576;
+carregar esses valores em R9 e R10.
+Os endereços de dados foram escolhidos para não sobrepor a região reservada ao programa e para
+provocar conito na cache.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 26 / 35
+
+=== PAGINA ===
+
+25. Arquivo binário do exemplo
+Cada linha representa uma instrução de 32 bits:
+00100000000010000000000000101010
+10101100000010000000001000000000
+10101100000010000000001001000000
+10001100000010010000001000000000
+10001100000010100000001001000000
+Instrução Hexadecimal Endereço
+ADDI R8,R0,42 0x2008002A 0
+SW R8,512(R0) 0xAC080200 4
+SW R8,576(R0) 0xAC080240 8
+L W R9,512(R0) 0x8C090200 12
+L W R10,576(R0) 0x8C0A0240 16
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 27 / 35
+
+=== PAGINA ===
+
+Decodicação: formato da instrução ADDI
+Instrução: ADDI R8, R0, 42
+001000 00000 01000 0000000000000101
+Opcode rs rt Imediato
+6 bits 5 bits 5 bits 16 bits
+001000 00000 01000 0000000000101010
+8 0 8 5
+ADDI R0 R8 Constante 42
+Interpretação
+Opcode = 001000: operação ADDI.
+rs = 00000: registrador R0.
+rt = 01000: registrador R8.
+Imediato = 5.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 28 / 35
+
+=== PAGINA ===
+
+Tabela de opcodes e identicação das operações
+Instrução Opcode Funct Operação
+ADD 000000 100000 Soma de registradores
+ADDI 001000  Soma com imediato
+L W 100011  Leitura da memória
+SW 101011  Escrita na memória
+Codicação dos registradores
+Registrador Número decimal Código binário
+R0 0 00000
+R8 8 01000
+R9 9 01001
+R10 10 01010
+Atenção
+Para ADD, o opcode 000000 indica formato R. O campo funct identica a operação especíca.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 29 / 35
+
+=== PAGINA ===
+
+26. Execução funcional esperada
+Ao nal das cinco instruções:
+R8 = 42 , R9 = 42 , R10 = 42 .
+E:
+Mem32 [512 ] =42 , Mem32 [576 ] =42 .
+Organização dos blocos
+bloco(512 ) =⌊512 /8 ⌋ = 64
+bloco(576 ) =⌊576 /8 ⌋ = 72
+No mapeamento direto, ambos usam a linha 64 mod 8 = 72 mod 8 = 0. No two-way, ambos pertencem
+ao conjunto 64 mod 4 = 72 mod 4 = 0.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 30 / 35
+
+=== PAGINA ===
+
+27. Sequência de acessos à cache
+Cinco buscas de instrução e quatro acessos a dados:
+Acesso Tipo Endereço Bloco
+1 FETCH 0 0
+2 FETCH 4 0
+3 FETCH 8 1
+4 FETCH 12 1
+5 FETCH 16 2
+6 SW 512 64
+7 SW 576 72
+8 L W 512 64
+9 L W 576 72
+O número do bloco é ⌊endereo /8 ⌋.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 31 / 35
+
+=== PAGINA ===
+
+28. Resultado esperado: HIT e MISS
+Acesso Bloco Direto Two-way
+1 0 MISS MISS
+2 0 HIT HIT
+3 1 MISS MISS
+4 1 HIT HIT
+5 2 MISS MISS
+6 64 MISS MISS
+7 72 MISS MISS
+8 64 MISS HIT
+9 72 MISS HIT
+No mapeamento direto, os blocos 64 e 72 disputam a linha 0. No two-way, após a substituição do bloco
+0, os blocos 64 e 72 podem permanecer simultaneamente no conjunto 0.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 32 / 35
+
+=== PAGINA ===
+
+29. Estatísticas calculadas do exemplo
+Métrica Direto Two-way
+Acessos 9 9
+HITs 2 4
+MISSes 7 5
+Taxa de HIT 22,22% 44,44%
+Taxa de MISS 77,78% 55,56%
+Substituições de linhas válidas 4 1
+Separação por tipo
+FETCH: 2 HITs e 3 MISSes em ambas as organizações. Acessos de dados: direto = 4 MISSes; two-way
+= 2 HITs e 2 MISSes.
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 33 / 35
+
+=== PAGINA ===
+
+30. Análise do exemplo
+A cache de mapeamento direto possui uma única posição possível para cada bloco.
+Os blocos 64 e 72 têm o mesmo índice (linha 0), causando faltas por conito.
+Na cache two-way, os dois blocos podem ocupar as duas vias do conjunto 0.
+Após os dois SW, os dois L W encontram os blocos na cache two-way.
+Questão para o relatório
+Explique por que a cache two-way obteve mais HITs. O que aconteceria se o tamanho do bloco fosse
+alterado? E se a capacidade da cache fosse duplicada?
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 34 / 35
+
+=== PAGINA ===
+
+31. Entrega do EP
+O aluno deverá entregar:
+1 arquivo-fonte Assembly MIPS ( .asm ) compatível com MARS;
+2 arquivo de entrada utilizado nos testes;
+3 instruções para execução no MARS;
+4 saída/relatório das duas organizações de cache;
+5 breve análise comparativa dos resultados.
+Demonstração
+O programa deverá ser executado no MARS. Será fornecido arquivo de entrada para testar a
+implementação durante a avaliação.
+Bom trabalho!
+Organização e Arquitetura de Computadores (Especicação do Exercício-Programa) EP  MARS 2026 35 / 35
