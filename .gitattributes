@@ -1,0 +1,2 @@
+# arquivos de teste: manter bytes exatos (CRLF, BOM etc.)
+testes/*.txt -text
