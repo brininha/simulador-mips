@@ -1,17 +1,15 @@
 # =====================================================================
-# rotinas_provisorias.asm  -  Versoes simplificadas da cache e do relatorio
+# rotinas_provisorias.asm  -  Versao simplificada da cache
 # ---------------------------------------------------------------------
-# Permitem rodar o processador antes de cache.asm e resultados.asm
-# ficarem prontos: ler_palavra/escrever_palavra acessam a memoria
-# direto (sem cache) e as rotinas de relatorio nao fazem nada.
+# Permite rodar o processador antes de cache.asm ficar pronto:
+# ler_palavra/escrever_palavra acessam a memoria direto (sem cache) e
+# nao registram acessos; cache_reinicializar nao faz nada.
 #
-# APAGUE ESTE ARQUIVO quando as rotinas verdadeiras forem adicionadas;
+# APAGUE ESTE ARQUIVO quando cache.asm tiver as rotinas verdadeiras;
 # senao o MARS acusa rotulos duplicados.
 # =====================================================================
 
-        .globl ler_palavra, escrever_palavra
-        .globl cache_reinicializar, stats_reinicializar
-        .globl imprimir_relatorio, salvar_stats_direta, imprimir_comparativo
+        .globl ler_palavra, escrever_palavra, cache_reinicializar
 
         .text
 
@@ -31,10 +29,6 @@ escrever_palavra:
         li   $v1, 0
         jr   $ra
 
-# rotinas de cache.asm e resultados.asm ainda nao implementadas
+# cache_reinicializar provisorio: nao ha cache para esvaziar
 cache_reinicializar:
-stats_reinicializar:
-imprimir_relatorio:
-salvar_stats_direta:
-imprimir_comparativo:
         jr   $ra
