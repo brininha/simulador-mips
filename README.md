@@ -2,6 +2,8 @@
 
 Simulador de processador MIPS com cache de mapeamento direto e two-way (LRU), escrito inteiramente em Assembly para o simulador MARS.
 
+O programa lê um arquivo de texto com instruções em binário, carrega-as numa memória simulada e as executa duas vezes: primeiro com cache de mapeamento direto, depois com cache two-way. Ao final, mostra o estado dos registradores e da memória e compara o desempenho das duas caches.
+
 > 🚧 Em desenvolvimento.
 
 ## Integrantes
@@ -13,52 +15,60 @@ Manuela Campos Amorim, Mariana Medeiros Santos, Mikelly Dantas Reis e Sabrina Cr
 ```
 simulador-mips/
 ├── src/
-│   ├── main.asm          # programa principal (Frente 2)
-│   ├── dados.asm         # bloco .data compartilhado
-│   ├── entrada.asm       # leitura e conversão do arquivo (Frente 1)
-│   ├── processador.asm   # fetch, decode, execute (Frente 2)
-│   ├── cache.asm         # cache direta e two-way (Frente 3)
-│   └── resultados.asm    # estatísticas e relatório (Frente 4)
-├── testes/               # arquivos de entrada t01–t14
+│   ├── main.asm                 # programa principal: carrega e roda as duas caches
+│   ├── dados.asm                # .data compartilhado (memória, registradores, cache)
+│   ├── entrada.asm              # leitura e validação do arquivo de instruções
+│   ├── processador.asm          # ciclo de busca, decodificação e execução
+│   ├── cache.asm                # cache de mapeamento direto e two-way
+│   ├── resultados.asm           # estatísticas, relatório e comparação
+│   └── rotinas_provisorias.asm  # versões simplificadas da cache e do relatório (temporário)
+├── testes/
+│   ├── t01_exemplo.txt … t19_grande.txt   # arquivos de entrada
+│   └── gerar_testes.py          # script de apoio que gera t01–t16
+├── docs/
+│   ├── instalacao.md            # instalar e configurar o MARS (Ubuntu e Windows)
+│   ├── arquitetura.md           # visão geral, mapa de memória, contratos e premissas
+│   ├── leitura-do-arquivo.md    # entrada.asm em detalhe
+│   ├── processador.md           # processador.asm e main.asm em detalhe
+│   ├── testes.md                # o que cada teste verifica e o resultado esperado
+│   └── img/                     # prints usados na documentação
 └── README.md
 ```
 
-## Requisitos
+## Instalação e execução
 
-- Java 8 ou superior
-- [MARS 4.5](https://dpetersanderson.github.io/) (arquivo `Mars4_5.jar`)
+Requisitos: Java 8 ou superior e o [MARS 4.5](https://github.com/dpetersanderson/MARS/releases/download/v.4.5.1/Mars4_5.jar) (`Mars4_5.jar`, não versionado no repositório).
 
-## Como clonar
+**O passo a passo completo, com os comandos para Ubuntu e Windows e prints da configuração, está em [docs/instalacao.md](docs/instalacao.md).**
+
+Resumo no Ubuntu:
 
 ```bash
+sudo apt install -y default-jre
+mkdir -p ~/mars
+wget -O ~/mars/Mars4_5.jar https://github.com/dpetersanderson/MARS/releases/download/v.4.5.1/Mars4_5.jar
 git clone https://github.com/brininha/simulador-mips.git
 cd simulador-mips
+java -jar ~/mars/Mars4_5.jar
 ```
 
-## Como abrir e rodar no MARS
+No MARS, uma única vez: em **Settings**, marque **Assemble all files in directory** e **Initialize Program Counter to global 'main' if defined**. Depois abra `src/main.asm`, clique em **Assemble** (`F3`) e **Run** (`F5`), e digite o arquivo de entrada no painel Run I/O, por exemplo `testes/t01_exemplo.txt`.
 
-O código está dividido em vários arquivos `.asm`, um por frente. O MARS consegue montar todos juntos, mas é preciso ativar duas opções **uma única vez**:
+Pelo terminal, sem a interface:
 
-1. Abra o MARS (dois cliques no `Mars4_5.jar`, ou `java -jar Mars4_5.jar` no terminal).
-2. No menu **Settings**, marque:
-   - ✅ **Assemble all files in directory**: monta todos os `.asm` da pasta juntos.
-   - ✅ **Initialize Program Counter to global 'main' if defined**: faz a execução começar pelo `main`, não importa qual arquivo esteja aberto.
-3. Em **File → Open**, abra `src/main.asm`.
-4. Clique em **Assemble** (ícone de chave inglesa ou `F3`).
-5. Clique em **Run** (ícone de play ou `F5`).
-6. Quando o programa pedir, digite o nome do arquivo de entrada, por exemplo:
-   ```
-   testes/t01_exemplo.txt
-   ```
+```bash
+java -jar ~/mars/Mars4_5.jar nc sm src/*.asm
+```
 
-> ⚠️ **Onde fica o arquivo de entrada?** O MARS procura o arquivo a partir da pasta de onde **ele** foi aberto, e não da pasta do `.asm`. Se aparecer "arquivo não encontrado", digite o caminho completo (ex.: `C:\Users\voce\simulador-mips\testes\t01_exemplo.txt`) ou abra o MARS de dentro da pasta do repositório: `java -jar caminho/para/Mars4_5.jar`.
+> ⚠️ **Arquivo não encontrado?** O MARS procura o arquivo a partir da pasta de onde **ele** foi aberto, e não da pasta do `.asm`. Abra o MARS da raiz do repositório ou digite o caminho completo do arquivo.
 
 ### Regras para o código funcionar com vários arquivos
 
-- Só o `main.asm` pode ter o rótulo `main`, e ele precisa da linha `.globl main`.
-- Rótulos usados por outros arquivos (as rotinas dos contratos) precisam de `.globl`. Exemplo: `.globl ler_palavra`.
-- Rótulos internos começam com o nome da rotina (`ler_palavra_hit:`) para não repetir entre arquivos.
-- Só o `dados.asm` declara as listas da máquina simulada no `.data`.
+- Só o `main.asm` pode ter o rótulo `main`, com a linha `.globl main`.
+- Rotinas usadas por outros arquivos precisam de `.globl` (ex.: `.globl ler_palavra`).
+- Rótulos internos começam com um prefixo da rotina (`carga_`, `exec_`, `reini_`…) para não repetir entre arquivos.
+- Só o `dados.asm` declara as estruturas da máquina simulada.
+- Quando `cache.asm` e `resultados.asm` estiverem completos, apague `rotinas_provisorias.asm`, senão o MARS acusa rótulos duplicados.
 
 ## Formato do arquivo de entrada
 
@@ -72,16 +82,24 @@ Um arquivo `.txt` com uma instrução por linha, cada uma com **exatamente 32 ca
 10001100000010100000001001000000
 ```
 
-Instruções aceitas: `ADD`, `ADDI`, `LW` e `SW`.
+Instruções aceitas: `ADD`, `ADDI`, `LW` e `SW`. Linhas em branco, quebras CRLF e BOM UTF-8 são aceitos. Detalhes em [docs/leitura-do-arquivo.md](docs/leitura-do-arquivo.md).
+
+## Documentação
+
+- [Instalação e configuração do MARS](docs/instalacao.md)
+- [Arquitetura e premissas](docs/arquitetura.md)
+- [Leitura do arquivo](docs/leitura-do-arquivo.md)
+- [Processador e programa principal](docs/processador.md)
+- [Testes](docs/testes.md)
 
 ## Como contribuir (fluxo do grupo)
 
 ```bash
 git pull                      # sempre antes de começar
-# ... editar o arquivo da sua frente ...
+# ... editar o arquivo da sua parte ...
 git add src/cache.asm
-git commit -m "cache: busca no modo two-way com LRU"
+git commit -m "feat: busca na cache two-way com LRU"
 git push
 ```
 
-Cada pessoa edita principalmente o arquivo da própria frente, o que evita conflitos.
+Mensagens de commit seguem o padrão `tipo: descrição` (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`).
