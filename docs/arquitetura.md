@@ -44,7 +44,7 @@ Fluxo do `main` (`src/main.asm`):
 | `PC_sim`, `IR_sim` | word | contador de programa e registrador de instrução |
 | `modo_cache` | word | 0 = direta, 1 = two-way |
 | `c_valid`, `c_tag`, `c_dado0`, `c_dado1` | 32 bytes cada | 8 vagas da cache |
-| `c_lru` | 16 bytes | bit LRU de cada conjunto |
+| `c_lru` | 16 bytes | por conjunto: via (0 ou 1) usada há mais tempo, a próxima a sair |
 | `stats` | 48 bytes | [FETCH, LW, SW] × [acessos, hits, misses, substituições]; contador em `stats + tipo×16 + campo×4` |
 | `seq_acesso` | word | número sequencial do acesso, para o histórico |
 | `dec_bloco`, `dec_tag`, `dec_idx`, `dec_off` | word cada | campos do último endereço decomposto (ver abaixo) |
@@ -92,9 +92,9 @@ Campos que `decompor_endereco` grava em `dados.asm`:
 
 A rotina altera apenas `$t0–$t3`, `$a0` e `$v0`; `$a1–$a3` e os `$s*` são preservados. Organização de `stats`: campo 0 acessos, 1 hits, 2 misses, 3 substituições, numa linha de 16 bytes por tipo.
 
-## Rotinas provisórias
+## Pendências
 
-`src/rotinas_provisorias.asm` contém versões simplificadas de `ler_palavra`, `escrever_palavra` (acesso direto à memória, sem cache e sem registro) e `cache_reinicializar`, para o programa rodar antes de `cache.asm` ficar pronto. Ao adicionar as rotinas verdadeiras em `cache.asm`, **apague `rotinas_provisorias.asm`**; nenhum outro arquivo precisa mudar. Em `resultados.asm`, `imprimir_relatorio`, `salvar_stats_direta` e `imprimir_comparativo` ainda só retornam.
+Em `resultados.asm`, `imprimir_relatorio`, `salvar_stats_direta` e `imprimir_comparativo` ainda só retornam. A cache está descrita em [cache.md](cache.md).
 
 ## Premissas (o enunciado não define)
 

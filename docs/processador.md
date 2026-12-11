@@ -58,10 +58,6 @@ As somas usam `addu`, para que o overflow "dê a volta" sem gerar exceção no M
 - **Fora da memória** (negativo ou > 1020): aviso, instrução pulada, sem acesso à cache.
 - **Abaixo de 256** (área de código): permitido, com aviso.
 
-## Rotinas provisórias
-
-Enquanto `cache.asm` não está pronto, `src/rotinas_provisorias.asm` fornece `ler_palavra`/`escrever_palavra` que acessam a memória direto (sem cache) e um `cache_reinicializar` vazio. Isso permite testar o processador de ponta a ponta. O arquivo deve ser apagado quando as rotinas verdadeiras forem adicionadas a `cache.asm` (veja [arquitetura.md](arquitetura.md#rotinas-provisórias)).
-
 ## Critério de pronto
 
 Ao fim do exemplo do enunciado (`testes/t01_exemplo.txt`), R8 = R9 = R10 = 42 e a memória em 512 e 576 vale 42, nas duas rodadas.

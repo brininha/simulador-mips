@@ -133,3 +133,7 @@ java -jar C:\mars\Mars4_5.jar nc sm (Get-ChildItem src\*.asm).FullName
 ```
 
 `nc` esconde o aviso de copyright e `sm` começa a execução pelo `main`. O programa pede o nome do arquivo no próprio terminal.
+
+```assembly
+.globl imprimir_relatorio, salvar_stats_direta, imprimir_comparativo
+```
